@@ -1,0 +1,117 @@
+import {
+  Cable,
+  Camera,
+  Gauge,
+  MousePointer2,
+  Package,
+  RotateCw,
+  Trash2,
+} from 'lucide-react';
+import { useLabStore, type CameraPreset } from '../store/useLabStore';
+
+const CAM_ORDER: CameraPreset[] = ['birdseye', 'top', 'isometric'];
+
+export function MobileQuickBar() {
+  const toolMode = useLabStore((s) => s.toolMode);
+  const setToolMode = useLabStore((s) => s.setToolMode);
+  const rotateSelectedComponent = useLabStore((s) => s.rotateSelectedComponent);
+  const deleteSelected = useLabStore((s) => s.deleteSelected);
+  const selectedId = useLabStore((s) => s.selectedId);
+  const cameraPreset = useLabStore((s) => s.cameraPreset);
+  const setCameraPreset = useLabStore((s) => s.setCameraPreset);
+  const mobileDrawer = useLabStore((s) => s.mobileDrawer);
+  const setMobileDrawer = useLabStore((s) => s.setMobileDrawer);
+  const warningsCount = useLabStore((s) => s.simulation.warnings.length);
+
+  const cycleCamera = () => {
+    const idx = CAM_ORDER.indexOf(cameraPreset);
+    setCameraPreset(CAM_ORDER[(idx + 1) % CAM_ORDER.length]);
+  };
+
+  return (
+    <div className="lg:hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-30 max-w-[calc(100vw-1rem)]">
+      <div className="studio-panel rounded-2xl px-2 py-1.5 flex items-center gap-1 shadow-xl">
+        <button
+          onClick={() => setMobileDrawer(mobileDrawer === 'palette' ? 'none' : 'palette')}
+          className={`flex flex-col items-center justify-center px-2.5 py-1.5 rounded-xl text-[10px] font-medium transition ${
+            mobileDrawer === 'palette'
+              ? 'bg-cyan-500/20 text-cyan-300'
+              : 'text-slate-300 hover:bg-slate-800/60'
+          }`}
+        >
+          <Package className="w-4 h-4 mb-0.5" />
+          อุปกรณ์
+        </button>
+
+        <div className="w-px h-7 bg-slate-700/50" />
+
+        <button
+          onClick={() => setToolMode('select')}
+          className={`flex flex-col items-center justify-center px-2.5 py-1.5 rounded-xl text-[10px] font-medium transition ${
+            toolMode === 'select'
+              ? 'bg-cyan-500/20 text-cyan-300'
+              : 'text-slate-300 hover:bg-slate-800/60'
+          }`}
+        >
+          <MousePointer2 className="w-4 h-4 mb-0.5" />
+          เลือก
+        </button>
+
+        <button
+          onClick={() => setToolMode('wire')}
+          className={`flex flex-col items-center justify-center px-2.5 py-1.5 rounded-xl text-[10px] font-medium transition ${
+            toolMode === 'wire'
+              ? 'bg-amber-500/20 text-amber-300'
+              : 'text-slate-300 hover:bg-slate-800/60'
+          }`}
+        >
+          <Cable className="w-4 h-4 mb-0.5" />
+          สายไฟ
+        </button>
+
+        <button
+          onClick={rotateSelectedComponent}
+          className="flex flex-col items-center justify-center px-2.5 py-1.5 rounded-xl text-[10px] font-medium text-slate-300 hover:bg-slate-800/60 transition"
+        >
+          <RotateCw className="w-4 h-4 mb-0.5" />
+          หมุน
+        </button>
+
+        {selectedId && (
+          <button
+            onClick={deleteSelected}
+            className="flex flex-col items-center justify-center px-2.5 py-1.5 rounded-xl text-[10px] font-medium text-rose-300 hover:bg-rose-500/15 transition"
+          >
+            <Trash2 className="w-4 h-4 mb-0.5" />
+            ลบ
+          </button>
+        )}
+
+        <button
+          onClick={cycleCamera}
+          className="flex flex-col items-center justify-center px-2.5 py-1.5 rounded-xl text-[10px] font-medium text-slate-300 hover:bg-slate-800/60 transition"
+        >
+          <Camera className="w-4 h-4 mb-0.5" />
+          มุมกล้อง
+        </button>
+
+        <div className="w-px h-7 bg-slate-700/50" />
+
+        <button
+          onClick={() => setMobileDrawer(mobileDrawer === 'inspector' ? 'none' : 'inspector')}
+          className={`relative flex flex-col items-center justify-center px-2.5 py-1.5 rounded-xl text-[10px] font-medium transition ${
+            mobileDrawer === 'inspector'
+              ? 'bg-cyan-500/20 text-cyan-300'
+              : 'text-slate-300 hover:bg-slate-800/60'
+          }`}
+        >
+          <Gauge className="w-4 h-4 mb-0.5" />
+          วัดไฟ
+          {warningsCount > 0 && (
+            <span className="absolute top-1 right-1.5 w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
+          )}
+        </button>
+      </div>
+    </div>
+  );
+}

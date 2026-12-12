@@ -1,0 +1,229 @@
+import {
+  Activity,
+  BookOpen,
+  Camera,
+  Cloud,
+  CloudOff,
+  Cpu,
+  FolderOpen,
+  Layers,
+  LogOut,
+  Moon,
+  Sun,
+  User,
+  Volume2,
+  VolumeX,
+  Wrench,
+} from 'lucide-react';
+import { useLabStore } from '../store/useLabStore';
+
+export function TopBar() {
+  const mode = useLabStore((s) => s.mode);
+  const setMode = useLabStore((s) => s.setMode);
+  const cameraPreset = useLabStore((s) => s.cameraPreset);
+  const setCameraPreset = useLabStore((s) => s.setCameraPreset);
+  const showCurrentFlow = useLabStore((s) => s.showCurrentFlow);
+  const toggleCurrentFlow = useLabStore((s) => s.toggleCurrentFlow);
+  const flowDirection = useLabStore((s) => s.flowDirection);
+  const toggleFlowDirection = useLabStore((s) => s.toggleFlowDirection);
+  const isMuted = useLabStore((s) => s.isMuted);
+  const toggleMute = useLabStore((s) => s.toggleMute);
+  const theme = useLabStore((s) => s.theme);
+  const toggleTheme = useLabStore((s) => s.toggleTheme);
+  const setSchematicOpen = useLabStore((s) => s.setSchematicOpen);
+  const setProjectsOpen = useLabStore((s) => s.setProjectsOpen);
+  const setAuthOpen = useLabStore((s) => s.setAuthOpen);
+  const user = useLabStore((s) => s.user);
+  const syncStatus = useLabStore((s) => s.syncStatus);
+  const logout = useLabStore((s) => s.logout);
+
+  return (
+    <header className="h-14 px-2.5 sm:px-4 flex items-center justify-between gap-2 bg-[#0c1220]/95 border-b border-cyan-500/20 backdrop-blur-md z-30 shrink-0">
+      {/* Left: Brand & Mode Switcher */}
+      <div className="flex items-center gap-2 sm:gap-4 min-w-0">
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/25">
+            <Cpu className="w-5 h-5 text-slate-950" />
+          </div>
+          <div className="leading-tight hidden xs:block sm:block">
+            <div className="font-bold text-sm tracking-wide text-slate-100 flex items-center gap-1.5">
+              ELECTZER
+              <span className="hidden md:inline text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                3D LAB
+              </span>
+            </div>
+            <div className="hidden xl:block text-[11px] text-slate-400">
+              เรียนรู้วงจรไฟฟ้า &amp; อิเล็กทรอนิกส์สู่ PCB
+            </div>
+          </div>
+        </div>
+
+        <div className="hidden sm:block h-6 w-px bg-slate-700/70" />
+
+        {/* Mode Toggle */}
+        <div className="flex items-center bg-slate-900/90 p-1 rounded-lg border border-slate-700/70">
+          <button
+            onClick={() => setMode('lesson')}
+            className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 rounded-md text-[11px] sm:text-xs font-medium transition ${
+              mode === 'lesson'
+                ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/40'
+                : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <BookOpen className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">โหมดบทเรียน</span>
+            <span className="sm:hidden">บทเรียน</span>
+          </button>
+          <button
+            onClick={() => setMode('sandbox')}
+            className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 rounded-md text-[11px] sm:text-xs font-medium transition ${
+              mode === 'sandbox'
+                ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/40'
+                : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <Wrench className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">โหมดอิสระ (Sandbox)</span>
+            <span className="sm:hidden">อิสระ</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Center: Camera & Current Flow Controls */}
+      <div className="hidden lg:flex items-center gap-2">
+        <div className="flex items-center gap-1 bg-slate-900/80 px-2 py-1 rounded-lg border border-slate-800">
+          <Camera className="w-3.5 h-3.5 text-slate-400 mr-1" />
+          {(
+            [
+              { id: 'birdseye', label: "Bird's-Eye" },
+              { id: 'top', label: 'Top 90°' },
+              { id: 'isometric', label: 'Iso' },
+            ] as const
+          ).map((cam) => (
+            <button
+              key={cam.id}
+              onClick={() => setCameraPreset(cam.id)}
+              className={`px-2 py-0.5 rounded text-[11px] font-mono transition ${
+                cameraPreset === cam.id
+                  ? 'bg-cyan-500/20 text-cyan-300'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              {cam.label}
+            </button>
+          ))}
+        </div>
+
+        <button
+          onClick={toggleCurrentFlow}
+          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs border transition ${
+            showCurrentFlow
+              ? 'bg-cyan-500/15 border-cyan-500/40 text-cyan-200'
+              : 'bg-slate-900 border-slate-800 text-slate-400'
+          }`}
+          title="เปิด/ปิดแอนิเมชันกระแสไฟฟ้า"
+        >
+          <Activity className="w-3.5 h-3.5" />
+          กระแสไฟ
+        </button>
+
+        {showCurrentFlow && (
+          <button
+            onClick={toggleFlowDirection}
+            className="px-2 py-1.5 rounded-lg text-[11px] font-mono bg-slate-900 border border-slate-800 text-slate-300 hover:border-cyan-500/40 transition"
+            title="สลับทิศกระแสสมมติ (+ → -) กับอิเล็กตรอน (- → +)"
+          >
+            {flowDirection === 'conventional' ? '+ → −' : 'e⁻ Flow'}
+          </button>
+        )}
+
+        <button
+          onClick={toggleTheme}
+          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs bg-slate-900 border border-slate-800 text-slate-300 hover:border-cyan-500/40 transition"
+          title="สลับธีม Cute Minimal / Dark Studio"
+        >
+          {theme === 'cute' ? (
+            <>
+              <Sun className="w-3.5 h-3.5 text-amber-500" />
+              <span>Minimal</span>
+            </>
+          ) : (
+            <>
+              <Moon className="w-3.5 h-3.5 text-indigo-300" />
+              <span>Dark</span>
+            </>
+          )}
+        </button>
+
+        <button
+          onClick={toggleMute}
+          className="p-1.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:text-cyan-300 transition"
+          title={isMuted ? 'เปิดเสียง Buzzer' : 'ปิดเสียง Buzzer'}
+        >
+          {isMuted ? <VolumeX className="w-4 h-4 text-rose-400" /> : <Volume2 className="w-4 h-4" />}
+        </button>
+      </div>
+
+      {/* Right: Theme (always visible), PCB Bridge, Projects & Auth/Sync */}
+      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button
+          onClick={toggleTheme}
+          className="lg:hidden p-1.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:border-cyan-500/40 transition"
+          title="สลับธีม Cute Minimal / Dark Studio"
+        >
+          {theme === 'cute' ? (
+            <Sun className="w-4 h-4 text-amber-500" />
+          ) : (
+            <Moon className="w-4 h-4 text-indigo-300" />
+          )}
+        </button>
+
+        <button
+          onClick={() => setSchematicOpen(true)}
+          className="flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200 border border-indigo-400/40 transition"
+          title="Schematic & PCB Netlist"
+        >
+          <Layers className="w-3.5 h-3.5" />
+          <span className="hidden md:inline">Schematic &amp; PCB Netlist</span>
+        </button>
+
+        <button
+          onClick={() => setProjectsOpen(true)}
+          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700/80 transition"
+        >
+          <FolderOpen className="w-3.5 h-3.5 text-cyan-400" />
+          <span className="hidden sm:inline">โปรเจกต์</span>
+        </button>
+
+        {user ? (
+          <div className="flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30">
+            <Cloud className="w-3.5 h-3.5 text-emerald-400" />
+            <span className="text-xs text-emerald-200 font-medium max-w-[100px] truncate">
+              {user.displayName}
+            </span>
+            <span className="text-[10px] font-mono text-emerald-400/80 hidden md:inline">
+              {syncStatus === 'syncing' ? 'Sync...' : 'DB'}
+            </span>
+            <button
+              onClick={() => logout()}
+              className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-rose-300 transition"
+              title="ออกจากระบบ"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        ) : (
+          <button
+            onClick={() => setAuthOpen(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-200 border border-cyan-500/35 transition"
+            title="ใช้งานได้ทันทีผ่าน LocalStorage หรือเข้าสู่ระบบเพื่อเก็บลงฐานข้อมูล SQLite"
+          >
+            <CloudOff className="w-3.5 h-3.5 text-slate-400" />
+            <User className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">เข้าสู่ระบบ</span>
+          </button>
+        )}
+      </div>
+    </header>
+  );
+}
