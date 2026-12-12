@@ -1,13 +1,21 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: 'IBM Plex Sans Thai', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', 'IBM Plex Sans Thai', ui-monospace, SFMono-Regular, monospace;
+}
+
 @layer base {
-  :root {
-    --font-sans: 'IBM Plex Sans Thai', system-ui, -apple-system, sans-serif;
-    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  html,
+  body,
+  button,
+  input,
+  select,
+  textarea {
+    font-family: var(--font-sans);
   }
 
   body {
-    font-family: var(--font-sans);
     background-color: #f6f1ea;
     color: #334155;
     user-select: none;
@@ -19,7 +27,9 @@
     color: #e2e8f0;
   }
 
-  code, pre, .font-mono {
+  code,
+  pre,
+  kbd {
     font-family: var(--font-mono);
   }
 }
@@ -84,6 +94,8 @@
 [data-theme='cute'] .bg-slate-950\/90,
 [data-theme='cute'] .bg-slate-950\/80,
 [data-theme='cute'] .bg-slate-950\/70,
+[data-theme='cute'] .bg-slate-950\/60,
+[data-theme='cute'] .bg-slate-950\/50,
 [data-theme='cute'] .bg-slate-950\/95,
 [data-theme='cute'] .bg-\[\#070b14\],
 [data-theme='cute'] .bg-\[\#0d1424\]\/98 {
@@ -169,4 +181,22 @@
 
 [data-theme='cute'] .bg-emerald-950\/50 {
   background-color: #ecfdf5 !important;
+}
+
+@keyframes voltieFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-2.5px); }
+}
+
+@keyframes voltieBounce {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  45% { transform: translateY(-5px) scale(1.04); }
+}
+
+.voltie-float {
+  animation: voltieFloat 2.8s ease-in-out infinite;
+}
+
+.voltie-bounce {
+  animation: voltieBounce 0.9s ease-in-out infinite;
 }

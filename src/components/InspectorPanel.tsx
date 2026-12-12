@@ -13,11 +13,14 @@ import {
   formatCurrent,
   formatPower,
   formatResistance,
-  getResistorColorBands,
+  getResistorBandDetails,
   LED_SPECS,
+  RESISTOR_COLOR_TABLE,
 } from '../catalog/components';
 import { useLabStore } from '../store/useLabStore';
 import type { LedColor } from '../types/circuit';
+import { MascotVoltie } from './MascotVoltie';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/Select';
 
 const RESISTOR_PRESETS = [100, 220, 330, 470, 1000, 4700, 10000];
 const VOLTAGE_PRESETS = [3.3, 5, 9, 12];
@@ -217,39 +220,189 @@ export function InspectorPanel() {
 
           {selectedComp.type === 'resistor' && (() => {
             const ohms = Number(selectedComp.params.resistance ?? 220);
-            const bands = getResistorColorBands(ohms);
+            const { bands, formulaTh, d1, d2, mult } = getResistorBandDetails(ohms);
+
+            const applyBandChange = (nextD1: number, nextD2: number, nextMult: number) => {
+              const multVal = RESISTOR_COLOR_TABLE[nextMult]?.multiplierValue ?? 1;
+              const nextOhms = (nextD1 * 10 + nextD2) * multVal;
+              updateComponentParam(selectedComp.id, 'resistance', nextOhms);
+            };
+
             return (
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] text-slate-300">ค่าความต้านทาน</span>
+                  <span className="text-[11px] text-slate-300 font-medium">ค่าความต้านทาน</span>
                   <span className="font-mono text-xs font-bold text-cyan-300">
                     {formatResistance(ohms)}
                   </span>
                 </div>
-                {/* 4-Band Color Code Preview */}
-                <div className="h-6 rounded-md bg-[#d6b485] flex items-center justify-center gap-3 px-4 border border-slate-700">
-                  {bands.map((hex, i) => (
-                    <span
-                      key={i}
-                      className="w-2.5 h-full block shadow-sm"
-                      style={{ backgroundColor: hex }}
-                    />
-                  ))}
+
+                {/* Visual 4-Band Resistor Preview with Band Numbers */}
+                <div className="space-y-1">
+                  <div className="h-7 rounded-lg bg-[#deb887] flex items-center justify-center gap-3.5 px-4 border border-amber-900/30 shadow-inner">
+                    {bands.map((b) => (
+                      <span
+                        key={b.bandNumber}
+                        className="w-3 h-full block shadow-sm border-x border-black/15"
+                        style={{ backgroundColor: b.hex }}
+                        title={`${b.roleTh}: ${b.colorNameTh} (${b.valueLabel})`}
+                      />
+                    ))}
+                  </div>
+                  <div className="flex items-center justify-center gap-5 text-[9.5px] font-mono text-slate-400">
+                    <span>1</span>
+                    <span>2</span>
+                    <span>3</span>
+                    <span>4</span>
+                  </div>
                 </div>
-                <div className="flex flex-wrap gap-1">
-                  {RESISTOR_PRESETS.map((val) => (
-                    <button
-                      key={val}
-                      onClick={() => updateComponentParam(selectedComp.id, 'resistance', val)}
-                      className={`px-2 py-1 rounded text-[11px] font-mono border transition ${
-                        ohms === val
-                          ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
-                          : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      {formatResistance(val)}
-                    </button>
-                  ))}
+
+                {/* Live Reading Formula */}
+                <div className="text-[11px] font-mono text-center py-1.5 px-2 rounded-lg bg-slate-950/90 border border-cyan-500/25 text-cyan-300">
+                  อ่านค่า: {formulaTh}
+                </div>
+
+                {/* Detailed 4-Band Breakdown & Interactive Color Selectors */}
+                <div className="space-y-1.5 bg-slate-950/60 p-2 rounded-xl border border-slate-800/90">
+                  <div className="text-[10.5px] font-semibold text-slate-400">
+                    ความหมายแถบสี 4 แถบ (เปลี่ยนสีได้):
+                  </div>
+
+                  {/* Band 1 */}
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span
+                        className="w-3 h-3 rounded-sm border border-slate-500/50 shrink-0"
+                        style={{ backgroundColor: bands[0].hex }}
+                      />
+                      <span className="text-slate-300 truncate">{bands[0].roleTh}</span>
+                    </div>
+                    <div className="w-[124px] shrink-0">
+                      <Select
+                        value={String(d1)}
+                        onValueChange={(v) => applyBandChange(Number(v), d2, mult)}
+                      >
+                        <SelectTrigger aria-label="แถบสีที่ 1" className="!h-7 !px-2 !text-[11px] font-mono">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {RESISTOR_COLOR_TABLE.slice(1).map((c) => (
+                            <SelectItem key={c.digit} value={String(c.digit)}>
+                              <span className="flex items-center gap-1.5">
+                                <span
+                                  className="w-2.5 h-2.5 rounded-sm border border-slate-500/50 inline-block shrink-0"
+                                  style={{ backgroundColor: c.hex }}
+                                />
+                                <span>{c.nameTh} ({c.digit})</span>
+                              </span>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  {/* Band 2 */}
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span
+                        className="w-3 h-3 rounded-sm border border-slate-500/50 shrink-0"
+                        style={{ backgroundColor: bands[1].hex }}
+                      />
+                      <span className="text-slate-300 truncate">{bands[1].roleTh}</span>
+                    </div>
+                    <div className="w-[124px] shrink-0">
+                      <Select
+                        value={String(d2)}
+                        onValueChange={(v) => applyBandChange(d1, Number(v), mult)}
+                      >
+                        <SelectTrigger aria-label="แถบสีที่ 2" className="!h-7 !px-2 !text-[11px] font-mono">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {RESISTOR_COLOR_TABLE.map((c) => (
+                            <SelectItem key={c.digit} value={String(c.digit)}>
+                              <span className="flex items-center gap-1.5">
+                                <span
+                                  className="w-2.5 h-2.5 rounded-sm border border-slate-500/50 inline-block shrink-0"
+                                  style={{ backgroundColor: c.hex }}
+                                />
+                                <span>{c.nameTh} ({c.digit})</span>
+                              </span>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  {/* Band 3 */}
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span
+                        className="w-3 h-3 rounded-sm border border-slate-500/50 shrink-0"
+                        style={{ backgroundColor: bands[2].hex }}
+                      />
+                      <span className="text-slate-300 truncate">{bands[2].roleTh}</span>
+                    </div>
+                    <div className="w-[124px] shrink-0">
+                      <Select
+                        value={String(mult)}
+                        onValueChange={(v) => applyBandChange(d1, d2, Number(v))}
+                      >
+                        <SelectTrigger aria-label="แถบสีที่ 3" className="!h-7 !px-2 !text-[11px] font-mono">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {RESISTOR_COLOR_TABLE.slice(0, 7).map((c) => (
+                            <SelectItem key={c.digit} value={String(c.digit)}>
+                              <span className="flex items-center gap-1.5">
+                                <span
+                                  className="w-2.5 h-2.5 rounded-sm border border-slate-500/50 inline-block shrink-0"
+                                  style={{ backgroundColor: c.hex }}
+                                />
+                                <span>{c.nameTh} ({c.multiplierLabel})</span>
+                              </span>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  {/* Band 4 */}
+                  <div className="flex items-center justify-between gap-2 text-[11px] pt-0.5">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span
+                        className="w-3 h-3 rounded-sm border border-slate-500/50 shrink-0"
+                        style={{ backgroundColor: bands[3].hex }}
+                      />
+                      <span className="text-slate-300 truncate">{bands[3].roleTh}</span>
+                    </div>
+                    <span className="font-mono text-[11px] text-amber-400 px-1.5">
+                      {bands[3].colorNameTh} ({bands[3].valueLabel})
+                    </span>
+                  </div>
+                </div>
+
+                {/* Quick Standard Presets */}
+                <div className="space-y-1">
+                  <div className="text-[10.5px] text-slate-400">ค่ามาตรฐานยอดนิยม:</div>
+                  <div className="flex flex-wrap gap-1">
+                    {RESISTOR_PRESETS.map((val) => (
+                      <button
+                        key={val}
+                        onClick={() => updateComponentParam(selectedComp.id, 'resistance', val)}
+                        className={`px-2 py-1 rounded text-[11px] font-mono border transition ${
+                          ohms === val
+                            ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
+                            : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        {formatResistance(val)}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
             );
@@ -412,8 +565,21 @@ export function InspectorPanel() {
           </div>
         </div>
       ) : (
-        <div className="rounded-xl bg-slate-900/40 border border-slate-800/80 p-3 text-xs text-slate-400 space-y-2 leading-relaxed">
-          <div className="font-semibold text-slate-200">คำแนะนำการใช้งาน 3D Studio</div>
+        <div className="rounded-xl bg-slate-900/40 border border-slate-800/80 p-3 text-xs text-slate-400 space-y-2.5 leading-relaxed">
+          <div className="flex items-center gap-2.5">
+            <MascotVoltie
+              mood={
+                simulation.isShortCircuit || simulation.warnings.some((w) => w.severity === 'error')
+                  ? 'shocked'
+                  : 'happy'
+              }
+              className="w-11 h-11"
+            />
+            <div>
+              <div className="font-semibold text-slate-200">สวัสดี! ผมน้องโวลต์ตี้ ⚡</div>
+              <div className="text-[11px] text-slate-400">ผู้ช่วยต่อวงจร 3D ของคุณ</div>
+            </div>
+          </div>
           <ul className="list-disc pl-4 space-y-1 text-[11px]">
             <li>คลิกที่อุปกรณ์บนบอร์ดเพื่อปรับค่า (เช่น ค่าโอห์ม, สี LED, ปรับ Potentiometer)</li>
             <li>คลิกที่สวิตช์หรือปุ่มกดบนบอร์ด 3D เพื่อเปิด-ปิดได้ทันที</li>

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { AuthModal } from './components/AuthModal';
 import { ComponentPalette } from './components/ComponentPalette';
+import { DemoCinemaOverlay } from './components/DemoCinemaOverlay';
 import { InspectorPanel } from './components/InspectorPanel';
 import { LessonPanel } from './components/LessonPanel';
 import { MobileQuickBar } from './components/MobileQuickBar';
@@ -65,6 +66,9 @@ export function App() {
         {/* Central 3D Bird's-Eye Workbench */}
         <main className="flex-1 relative min-w-0 h-full">
           <WorkbenchScene />
+
+          {/* Guided Step-by-Step 3D Assembly Cinema Player */}
+          <DemoCinemaOverlay />
 
           {/* Active Tool Mode Floating HUD Pill */}
           {toolMode !== 'select' && (

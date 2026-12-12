@@ -136,4 +136,32 @@ describe('MNA DC & Transient Circuit Solver', () => {
     expect(Number.isNaN(result.componentStates.v1.current)).toBe(false);
     expect(buildNetlist(comps, wires).nets.some((n) => n.name === 'SHORT_VCC_GND')).toBe(true);
   });
+
+  it('assembles every lesson demoSteps cleanly without short circuits', () => {
+    for (const lesson of LESSONS) {
+      let comps: PlacedComponent[] = [];
+      let wires: WireConnection[] = [];
+      for (const step of lesson.demoSteps) {
+        if (step.addComponent) comps = [...comps, structuredClone(step.addComponent)];
+        if (step.addWire) wires = [...wires, structuredClone(step.addWire)];
+        if (step.updateParam) {
+          const { componentId, key, value } = step.updateParam;
+          comps = comps.map((c) =>
+            c.id === componentId ? { ...c, params: { ...c.params, [key]: value } } : c
+          );
+        }
+      }
+      // Step transient a few times for capacitor lessons
+      let mem = { capacitorVoltages: {} };
+      let res = solveCircuit(comps, wires, mem, 0.1);
+      for (let i = 0; i < 12; i++) {
+        res = solveCircuit(comps, wires, res.nextMemory, 0.1);
+      }
+      expect(res.result.isShortCircuit, `Short circuit in ${lesson.id}`).toBe(false);
+      const passed = lesson.objectives.every((obj) =>
+        obj.check(comps, wires, res.result, { openedSchematic: true })
+      );
+      expect(passed, `Demo for ${lesson.id} did not satisfy all lesson objectives`).toBe(true);
+    }
+  });
 });

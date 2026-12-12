@@ -43,15 +43,22 @@ export function Wire3D({
   const startPos = useMemo(() => holeToWorld(wire.fromHole, BOARD_Y), [wire.fromHole]);
   const endPos = useMemo(() => holeToWorld(wire.toHole, BOARD_Y), [wire.toHole]);
 
-  // Animated current-flow beads along the wire curve
+  // Animated current-flow beads along the wire curve + drop-in mount animation
   const particleCount = 4;
   const particleRefs = useRef<(THREE.Mesh | null)[]>([]);
   const progressRef = useRef(0);
+  const dropGroupRef = useRef<THREE.Group>(null);
+  const dropProgressRef = useRef(0);
 
   const absCurrent = Math.abs(current);
   const isActive = showCurrentFlow && absCurrent > 1e-4;
 
   useFrame((_, delta) => {
+    if (dropGroupRef.current && dropProgressRef.current < 1) {
+      dropProgressRef.current = Math.min(1, dropProgressRef.current + delta * 3.6);
+      const ease = 1 - Math.pow(1 - dropProgressRef.current, 3);
+      dropGroupRef.current.position.y = (1 - ease) * 0.9;
+    }
     if (!isActive) return;
     const speed = Math.min(2.2, 0.25 + Math.log10(1 + absCurrent * 1000) * 0.75);
     const dirSign = (current >= 0 ? 1 : -1) * (flowDirection === 'conventional' ? 1 : -1);
@@ -73,7 +80,7 @@ export function Wire3D({
   };
 
   return (
-    <group>
+    <group ref={dropGroupRef}>
       {/* Metallic Pin Plugs */}
       <mesh position={[startPos[0], BOARD_Y + 0.05, startPos[2]]}>
         <cylinderGeometry args={[0.048, 0.048, 0.14, 10]} />

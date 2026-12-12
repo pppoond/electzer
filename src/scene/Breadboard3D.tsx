@@ -21,6 +21,7 @@ export function Breadboard3D() {
   const isCute = theme === 'cute';
   const hoveredHole = useLabStore((s) => s.hoveredHole);
   const wireStartHole = useLabStore((s) => s.wireStartHole);
+  const demoFocusHole = useLabStore((s) => s.demoFocusHole);
   const setHoveredHole = useLabStore((s) => s.setHoveredHole);
   const handleHoleClick = useLabStore((s) => s.handleHoleClick);
   const setSelectedId = useLabStore((s) => s.setSelectedId);
@@ -167,6 +168,17 @@ export function Breadboard3D() {
           <mesh position={[x, BOARD_HEIGHT + 0.02, z]} rotation={[-Math.PI / 2, 0, 0]}>
             <ringGeometry args={[0.11, 0.2, 20]} />
             <meshBasicMaterial color="#facc15" />
+          </mesh>
+        );
+      })()}
+
+      {/* Demo Assembly Focus Beacon */}
+      {demoFocusHole && (() => {
+        const [x, , z] = holeToWorld(demoFocusHole, BOARD_HEIGHT);
+        return (
+          <mesh position={[x, BOARD_HEIGHT + 0.025, z]} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[0.16, 0.28, 24]} />
+            <meshBasicMaterial color="#f59e0b" transparent opacity={0.9} />
           </mesh>
         );
       })()}

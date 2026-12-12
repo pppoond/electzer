@@ -46,6 +46,8 @@ export function Component3D({
   const toggleInteractiveComponent = useLabStore((s) => s.toggleInteractiveComponent);
   const toolMode = useLabStore((s) => s.toolMode);
   const pulseRef = useRef<THREE.Mesh>(null);
+  const dropGroupRef = useRef<THREE.Group>(null);
+  const dropProgressRef = useRef(isGhost ? 1 : 0);
 
   const pinWorldPositions = useMemo(() => {
     const pinHoles = resolveComponentPinHoles(
@@ -61,7 +63,16 @@ export function Component3D({
     return out;
   }, [component.type, component.anchorHole, component.rotation]);
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, delta) => {
+    if (dropGroupRef.current && dropProgressRef.current < 1) {
+      dropProgressRef.current = Math.min(1, dropProgressRef.current + delta * 3.2);
+      // Smooth spring ease-out drop from above onto the breadboard
+      const t = dropProgressRef.current;
+      const easeOutBack = 1 - Math.pow(1 - t, 3);
+      dropGroupRef.current.position.y = (1 - easeOutBack) * 1.35;
+      const s = 0.75 + 0.25 * easeOutBack;
+      dropGroupRef.current.scale.setScalar(s);
+    }
     if (pulseRef.current && simState?.isBuzzing) {
       const t = (clock.getElapsedTime() * 3.2) % 1;
       pulseRef.current.scale.setScalar(1 + t * 1.6);
@@ -98,7 +109,7 @@ export function Component3D({
   const ghostTint = isGhost ? (isValidGhost ? '#22d3ee' : '#ef4444') : undefined;
 
   return (
-    <group onClick={handleClick}>
+    <group ref={dropGroupRef} onClick={handleClick}>
       {/* Selection Halo on Breadboard */}
       {isSelected && !isGhost && (
         <mesh position={[centerX, BOARD_Y + 0.018, centerZ]} rotation={[-Math.PI / 2, 0, yaw]}>

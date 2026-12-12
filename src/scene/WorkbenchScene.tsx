@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Grid, OrbitControls } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Bloom, EffectComposer } from '@react-three/postprocessing';
+import { Hand, Minus, Orbit, Plus, RotateCcw } from 'lucide-react';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { COMPONENT_CATALOG } from '../catalog/components';
@@ -21,12 +22,53 @@ const CAMERA_PRESETS: Record<CameraPreset, { pos: [number, number, number]; targ
 function CameraRig() {
   const cameraPreset = useLabStore((s) => s.cameraPreset);
   const cameraTrigger = useLabStore((s) => s.cameraTrigger);
+  const cameraControlMode = useLabStore((s) => s.cameraControlMode);
+  const cameraZoomStep = useLabStore((s) => s.cameraZoomStep);
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const { camera } = useThree();
+
+  const [spaceHeld, setSpaceHeld] = useState(false);
+  const pressedArrows = useRef<Set<string>>(new Set());
 
   const animatingRef = useRef(false);
   const goalPos = useRef(new THREE.Vector3(...CAMERA_PRESETS.birdseye.pos));
   const goalTarget = useRef(new THREE.Vector3(...CAMERA_PRESETS.birdseye.target));
+
+  // Track Spacebar (temporary Hand Pan) & Arrow Keys (free smooth camera pan)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
+        return;
+      }
+      if (e.code === 'Space') {
+        e.preventDefault();
+        setSpaceHeld(true);
+      } else if (e.key.startsWith('Arrow')) {
+        e.preventDefault();
+        pressedArrows.current.add(e.key);
+      }
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.code === 'Space') {
+        setSpaceHeld(false);
+      } else if (e.key.startsWith('Arrow')) {
+        pressedArrows.current.delete(e.key);
+      }
+    };
+    const onBlur = () => {
+      setSpaceHeld(false);
+      pressedArrows.current.clear();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, []);
 
   useEffect(() => {
     if (cameraTrigger === 0) return;
@@ -36,8 +78,41 @@ function CameraRig() {
     animatingRef.current = true;
   }, [cameraPreset, cameraTrigger]);
 
+  // Handle + / - zoom button clicks smoothly
+  useEffect(() => {
+    if (cameraZoomStep.seq === 0 || !controlsRef.current) return;
+    const target = controlsRef.current.target;
+    const offset = camera.position.clone().sub(target);
+    const currentDist = offset.length();
+    const nextDist = Math.max(2.2, Math.min(32, currentDist + cameraZoomStep.delta));
+    offset.setLength(nextDist);
+    camera.position.copy(target).add(offset);
+    controlsRef.current.update();
+  }, [cameraZoomStep, camera]);
+
   useFrame((_, delta) => {
-    if (!animatingRef.current || !controlsRef.current) return;
+    if (!controlsRef.current) return;
+
+    // Smooth Arrow-Key free camera panning in screen space
+    if (pressedArrows.current.size > 0) {
+      animatingRef.current = false;
+      const panSpeed = delta * 8.5;
+      const right = new THREE.Vector3();
+      const up = new THREE.Vector3();
+      camera.matrix.extractBasis(right, up, new THREE.Vector3());
+
+      const move = new THREE.Vector3();
+      if (pressedArrows.current.has('ArrowLeft')) move.addScaledVector(right, -panSpeed);
+      if (pressedArrows.current.has('ArrowRight')) move.addScaledVector(right, panSpeed);
+      if (pressedArrows.current.has('ArrowUp')) move.addScaledVector(up, panSpeed);
+      if (pressedArrows.current.has('ArrowDown')) move.addScaledVector(up, -panSpeed);
+
+      camera.position.add(move);
+      controlsRef.current.target.add(move);
+      controlsRef.current.update();
+    }
+
+    if (!animatingRef.current) return;
     const alpha = Math.min(1, delta * 6);
     camera.position.lerp(goalPos.current, alpha);
     controlsRef.current.target.lerp(goalTarget.current, alpha);
@@ -47,15 +122,31 @@ function CameraRig() {
     }
   });
 
+  const isPanPrimary = cameraControlMode === 'pan' || spaceHeld;
+
   return (
     <OrbitControls
       ref={controlsRef}
       makeDefault
       enableDamping
       dampingFactor={0.08}
-      minDistance={3.5}
-      maxDistance={22}
-      maxPolarAngle={Math.PI / 2.15}
+      enablePan
+      screenSpacePanning
+      panSpeed={1.25}
+      rotateSpeed={0.85}
+      zoomSpeed={1.05}
+      minDistance={2.2}
+      maxDistance={32}
+      maxPolarAngle={Math.PI / 2.08}
+      mouseButtons={{
+        LEFT: isPanPrimary ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE,
+        MIDDLE: THREE.MOUSE.PAN,
+        RIGHT: isPanPrimary ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN,
+      }}
+      touches={{
+        ONE: isPanPrimary ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE,
+        TWO: THREE.TOUCH.DOLLY_PAN,
+      }}
       onStart={() => {
         animatingRef.current = false;
       }}
@@ -223,8 +314,17 @@ function SceneContents() {
 }
 
 export function WorkbenchScene() {
+  const cameraControlMode = useLabStore((s) => s.cameraControlMode);
+  const setCameraControlMode = useLabStore((s) => s.setCameraControlMode);
+  const zoomCamera = useLabStore((s) => s.zoomCamera);
+  const setCameraPreset = useLabStore((s) => s.setCameraPreset);
+
   return (
-    <div className="relative w-full h-full touch-none">
+    <div
+      className={`relative w-full h-full touch-none ${
+        cameraControlMode === 'pan' ? 'cursor-grab active:cursor-grabbing' : ''
+      }`}
+    >
       <Canvas
         shadows
         dpr={[1, 2]}
@@ -233,6 +333,65 @@ export function WorkbenchScene() {
       >
         <SceneContents />
       </Canvas>
+
+      {/* Floating Free Camera Control Pad (Bottom-Right) */}
+      <div className="absolute bottom-20 lg:bottom-4 right-3 z-20 flex flex-col items-end gap-1.5">
+        <div className="studio-panel rounded-2xl p-1.5 flex items-center gap-1 shadow-lg">
+          <button
+            onClick={() => setCameraControlMode('orbit')}
+            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-medium transition ${
+              cameraControlMode === 'orbit'
+                ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40'
+                : 'text-slate-400 hover:text-slate-200'
+            }`}
+            title="คลิกซ้ายเพื่อหมุนมุมมอง (คลิกขวาหรือ Space+ลาก เพื่อเลื่อนฉาก)"
+          >
+            <Orbit className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">หมุน</span>
+          </button>
+
+          <button
+            onClick={() => setCameraControlMode('pan')}
+            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-medium transition ${
+              cameraControlMode === 'pan'
+                ? 'bg-amber-500/20 text-amber-300 border border-amber-400/40'
+                : 'text-slate-400 hover:text-slate-200'
+            }`}
+            title="คลิกซ้าย/นิ้วลากเพื่อเลื่อนฉากหลบ UI ได้อิสระ"
+          >
+            <Hand className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">เลื่อนฉาก</span>
+          </button>
+
+          <div className="w-px h-5 bg-slate-700/50 mx-0.5" />
+
+          <button
+            onClick={() => zoomCamera(-2)}
+            className="p-1.5 rounded-lg text-slate-300 hover:bg-slate-800/70 hover:text-cyan-300 transition"
+            title="ซูมเข้า"
+          >
+            <Plus className="w-3.5 h-3.5" />
+          </button>
+          <button
+            onClick={() => zoomCamera(2)}
+            className="p-1.5 rounded-lg text-slate-300 hover:bg-slate-800/70 hover:text-cyan-300 transition"
+            title="ซูมออก"
+          >
+            <Minus className="w-3.5 h-3.5" />
+          </button>
+          <button
+            onClick={() => setCameraPreset('birdseye')}
+            className="p-1.5 rounded-lg text-slate-300 hover:bg-slate-800/70 hover:text-cyan-300 transition"
+            title="รีเซ็ตกลับมุม Bird's-Eye"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <div className="hidden lg:block text-[10px] text-slate-400 bg-slate-950/70 px-2.5 py-1 rounded-full border border-slate-800/80">
+          คลิกขวา / <kbd className="font-mono text-cyan-400">Space</kbd>+ลาก หรือปุ่มลูกศร เพื่อเลื่อนฉากอิสระ
+        </div>
+      </div>
     </div>
   );
 }

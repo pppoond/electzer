@@ -5,12 +5,14 @@ import {
   ChevronRight,
   ChevronUp,
   Circle,
+  Clapperboard,
   Lightbulb,
   RotateCcw,
   Sparkles,
 } from 'lucide-react';
 import { LESSONS } from '../curriculum/lessons';
 import { useLabStore } from '../store/useLabStore';
+import { MascotVoltie, type MascotMood } from './MascotVoltie';
 import {
   Select,
   SelectContent,
@@ -29,6 +31,11 @@ export function LessonPanel() {
   const wires = useLabStore((s) => s.wires);
   const simulation = useLabStore((s) => s.simulation);
   const hasOpenedSchematic = useLabStore((s) => s.hasOpenedSchematic);
+  const toolMode = useLabStore((s) => s.toolMode);
+  const isDemoActive = useLabStore((s) => s.isDemoActive);
+  const demoStepIndex = useLabStore((s) => s.demoStepIndex);
+  const demoNarration = useLabStore((s) => s.demoNarration);
+  const startLessonDemo = useLabStore((s) => s.startLessonDemo);
 
   const [collapsed, setCollapsed] = useState(
     typeof window !== 'undefined' ? window.innerWidth < 768 : false
@@ -38,6 +45,7 @@ export function LessonPanel() {
   if (mode !== 'lesson') return null;
 
   const lesson = LESSONS.find((l) => l.id === currentLessonId) ?? LESSONS[0];
+  const demoSteps = lesson.demoSteps ?? [];
   const lessonIdx = LESSONS.findIndex((l) => l.id === lesson.id);
   const nextLesson = LESSONS[lessonIdx + 1];
 
@@ -46,6 +54,30 @@ export function LessonPanel() {
     passed: obj.check(components, wires, simulation, { openedSchematic: hasOpenedSchematic }),
   }));
   const allPassed = objectiveResults.every((o) => o.passed);
+  const hasErrorWarning =
+    simulation.isShortCircuit || simulation.warnings.some((w) => w.severity === 'error');
+  const mascotMood: MascotMood = isDemoActive
+    ? demoStepIndex >= demoSteps.length - 1
+      ? 'celebrate'
+      : 'thinking'
+    : allPassed
+      ? 'celebrate'
+      : hasErrorWarning
+        ? 'shocked'
+        : toolMode !== 'select'
+          ? 'thinking'
+          : 'happy';
+  const mascotSpeech = isDemoActive && demoNarration
+    ? demoNarration
+    : allPassed
+      ? 'เย้! วงจรทำงานสมบูรณ์แล้ว ไปบทถัดไปกันเลย ⚡'
+      : hasErrorWarning
+        ? 'อ๊ะ! ระวังกระแสไฟเกินหรือลัดวงจรนะ ลองเช็กฝั่งขวาดู!'
+        : toolMode === 'wire'
+          ? 'คลิกรูต้นทางแล้วลากไปรูปลายทางได้เลย~'
+          : toolMode === 'place'
+            ? 'เลือกตำแหน่งรูบนบอร์ดแล้วคลิกวางเลย (กด R หมุนได้นะ)'
+            : lesson.summaryTh;
 
   return (
     <div className="absolute bottom-20 lg:bottom-4 left-2 right-2 sm:right-auto sm:left-4 sm:w-[360px] lg:w-[380px] studio-panel rounded-2xl overflow-hidden z-20">
@@ -121,7 +153,27 @@ export function LessonPanel() {
             {lesson.titleEn} • {lesson.difficulty}
           </div>
 
-          <p className="text-xs text-slate-300 leading-relaxed">{lesson.summaryTh}</p>
+          {/* Voltie Mascot Companion Bubble */}
+          <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-950/70 border border-cyan-500/20">
+            <MascotVoltie mood={mascotMood} className="w-12 h-12" />
+            <div className="min-w-0 flex-1">
+              <div className="text-[10px] font-semibold text-cyan-400">
+                น้องโวลต์ตี้ (Voltie) {isDemoActive ? '• กำลังสาธิตทีละชิ้น 🎬' : ''}
+              </div>
+              <p className="text-xs text-slate-300 leading-relaxed mt-0.5">{mascotSpeech}</p>
+            </div>
+          </div>
+
+          {/* Animated Step-by-Step Assembly Demo Launch Button */}
+          {demoSteps.length > 0 && !isDemoActive && (
+            <button
+              onClick={() => startLessonDemo(true)}
+              className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-semibold bg-gradient-to-r from-cyan-500/20 to-indigo-500/20 hover:from-cyan-500/30 hover:to-indigo-500/30 text-cyan-200 border border-cyan-400/45 transition shadow-sm"
+            >
+              <Clapperboard className="w-4 h-4 text-cyan-400" />
+              🎬 ดู Animation ประกอบครบวงจรทีละชิ้น ({demoSteps.length} ขั้น)
+            </button>
+          )}
 
           {/* Key Theory Points */}
           <ul className="space-y-1 bg-slate-950/70 rounded-xl p-2.5 border border-slate-800/90 text-[11px] text-slate-300 list-disc pl-6">

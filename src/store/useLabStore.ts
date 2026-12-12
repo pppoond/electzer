@@ -49,9 +49,19 @@ interface LabState {
   theme: StudioTheme;
   cameraPreset: CameraPreset;
   cameraTrigger: number;
+  cameraControlMode: 'orbit' | 'pan';
+  cameraZoomStep: { delta: number; seq: number };
   showCurrentFlow: boolean;
   flowDirection: 'conventional' | 'electron';
   isMuted: boolean;
+
+  // Animated Lesson Demo State
+  isDemoActive: boolean;
+  isDemoPlaying: boolean;
+  demoStepIndex: number; // -1 = cleared & ready, 0..N-1 = last applied step
+  demoNarration: string | null;
+  demoFocusHole: string | null;
+  demoSpeedMs: number;
 
   // Modals & PCB Bridge
   isSchematicOpen: boolean;
@@ -70,6 +80,13 @@ interface LabState {
   setMode: (mode: AppMode) => void;
   selectLesson: (lessonId: string) => void;
   resetCurrentLesson: () => void;
+  startLessonDemo: (autoPlay?: boolean) => void;
+  stepDemoNext: () => void;
+  stepDemoPrev: () => void;
+  jumpToDemoStep: (targetIndex: number) => void;
+  setDemoSpeed: (ms: number) => void;
+  toggleDemoPlay: () => void;
+  stopLessonDemo: (resetToPractice?: boolean) => void;
 
   setToolMode: (tool: ToolMode) => void;
   startPlacing: (type: ComponentType) => void;
@@ -90,6 +107,8 @@ interface LabState {
   stepTransient: (dtSeconds: number) => void;
 
   setCameraPreset: (preset: CameraPreset) => void;
+  setCameraControlMode: (mode: 'orbit' | 'pan') => void;
+  zoomCamera: (delta: number) => void;
   toggleTheme: () => void;
   toggleCurrentFlow: () => void;
   toggleFlowDirection: () => void;
@@ -207,9 +226,18 @@ export const useLabStore = create<LabState>((set, get) => {
         : 'cute',
     cameraPreset: 'birdseye',
     cameraTrigger: 0,
+    cameraControlMode: 'orbit',
+    cameraZoomStep: { delta: 0, seq: 0 },
     showCurrentFlow: true,
     flowDirection: 'conventional',
     isMuted: false,
+
+    isDemoActive: false,
+    isDemoPlaying: false,
+    demoStepIndex: -1,
+    demoNarration: null,
+    demoFocusHole: null,
+    demoSpeedMs: 2400,
 
     isSchematicOpen: false,
     hasOpenedSchematic: false,
@@ -281,12 +309,145 @@ export const useLabStore = create<LabState>((set, get) => {
         placingType: null,
         wireStartHole: null,
         hasOpenedSchematic: false,
+        isDemoActive: false,
+        isDemoPlaying: false,
+        demoStepIndex: -1,
+        demoNarration: null,
+        demoFocusHole: null,
       });
       recompute(comps, wires, { capacitorVoltages: {} });
     },
 
     resetCurrentLesson() {
       get().selectLesson(get().currentLessonId);
+    },
+
+    startLessonDemo(autoPlay = true) {
+      const lesson = LESSONS.find((l) => l.id === get().currentLessonId);
+      if (!lesson || lesson.demoSteps.length === 0) return;
+      set({
+        isDemoActive: true,
+        isDemoPlaying: autoPlay,
+        demoStepIndex: -1,
+        demoNarration: 'เตรียมบอร์ดว่างให้แล้ว! กำลังเริ่มประกอบทีละชิ้นให้ดูนะ~ 🎬',
+        demoFocusHole: null,
+        selectedId: null,
+        toolMode: 'select',
+        placingType: null,
+        wireStartHole: null,
+      });
+      recompute([], [], { capacitorVoltages: {} });
+      // Immediately apply step 0 after a tiny beat so the user sees the first part drop in right away!
+      setTimeout(() => {
+        if (get().isDemoActive && get().demoStepIndex === -1) {
+          get().stepDemoNext();
+        }
+      }, 350);
+    },
+
+    stepDemoNext() {
+      const state = get();
+      const lesson = LESSONS.find((l) => l.id === state.currentLessonId);
+      if (!lesson) return;
+      const nextIdx = state.demoStepIndex + 1;
+      if (nextIdx >= lesson.demoSteps.length) {
+        set({ isDemoPlaying: false });
+        return;
+      }
+      const step = lesson.demoSteps[nextIdx];
+      let nextComps = state.components;
+      let nextWires = state.wires;
+
+      if (step.addComponent) {
+        nextComps = [...nextComps, structuredClone(step.addComponent)];
+      }
+      if (step.addWire) {
+        nextWires = [...nextWires, structuredClone(step.addWire)];
+      }
+      if (step.updateParam) {
+        const { componentId, key, value } = step.updateParam;
+        nextComps = nextComps.map((c) =>
+          c.id === componentId ? { ...c, params: { ...c.params, [key]: value } } : c
+        );
+      }
+
+      const isLast = nextIdx >= lesson.demoSteps.length - 1;
+      set({
+        demoStepIndex: nextIdx,
+        demoNarration: step.narrationTh,
+        demoFocusHole: step.focusHole ?? null,
+        selectedId: step.addComponent?.id ?? step.updateParam?.componentId ?? null,
+        isDemoPlaying: isLast ? false : state.isDemoPlaying,
+      });
+      recompute(nextComps, nextWires);
+    },
+
+    stepDemoPrev() {
+      const state = get();
+      if (state.demoStepIndex <= 0) return;
+      get().jumpToDemoStep(state.demoStepIndex - 1);
+    },
+
+    jumpToDemoStep(targetIndex) {
+      const state = get();
+      const lesson = LESSONS.find((l) => l.id === state.currentLessonId);
+      if (!lesson || lesson.demoSteps.length === 0) return;
+      const clamped = Math.max(0, Math.min(lesson.demoSteps.length - 1, targetIndex));
+
+      let comps: PlacedComponent[] = [];
+      let wires: WireConnection[] = [];
+      for (let i = 0; i <= clamped; i++) {
+        const s = lesson.demoSteps[i];
+        if (s.addComponent) comps = [...comps, structuredClone(s.addComponent)];
+        if (s.addWire) wires = [...wires, structuredClone(s.addWire)];
+        if (s.updateParam) {
+          const { componentId, key, value } = s.updateParam;
+          comps = comps.map((c) =>
+            c.id === componentId ? { ...c, params: { ...c.params, [key]: value } } : c
+          );
+        }
+      }
+
+      const activeStep = lesson.demoSteps[clamped];
+      const isLast = clamped >= lesson.demoSteps.length - 1;
+      set({
+        isDemoActive: true,
+        isDemoPlaying: isLast ? false : state.isDemoPlaying,
+        demoStepIndex: clamped,
+        demoNarration: activeStep.narrationTh,
+        demoFocusHole: activeStep.focusHole ?? null,
+        selectedId: activeStep.addComponent?.id ?? activeStep.updateParam?.componentId ?? null,
+      });
+      recompute(comps, wires, { capacitorVoltages: {} });
+    },
+
+    setDemoSpeed(ms) {
+      set({ demoSpeedMs: ms });
+    },
+
+    toggleDemoPlay() {
+      const state = get();
+      const lesson = LESSONS.find((l) => l.id === state.currentLessonId);
+      if (!lesson) return;
+      if (!state.isDemoActive || state.demoStepIndex >= lesson.demoSteps.length - 1) {
+        get().startLessonDemo(true);
+      } else {
+        set({ isDemoPlaying: !state.isDemoPlaying });
+      }
+    },
+
+    stopLessonDemo(resetToPractice = true) {
+      if (resetToPractice) {
+        get().selectLesson(get().currentLessonId);
+      } else {
+        set({
+          isDemoActive: false,
+          isDemoPlaying: false,
+          demoStepIndex: -1,
+          demoNarration: null,
+          demoFocusHole: null,
+        });
+      }
     },
 
     setToolMode(tool) {
@@ -439,6 +600,15 @@ export const useLabStore = create<LabState>((set, get) => {
 
     setCameraPreset(preset) {
       set({ cameraPreset: preset, cameraTrigger: get().cameraTrigger + 1 });
+    },
+
+    setCameraControlMode(mode) {
+      set({ cameraControlMode: mode });
+    },
+
+    zoomCamera(delta) {
+      const prev = get().cameraZoomStep;
+      set({ cameraZoomStep: { delta, seq: prev.seq + 1 } });
     },
 
     toggleTheme() {

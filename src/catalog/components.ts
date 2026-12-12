@@ -168,34 +168,114 @@ export const LED_SPECS: Record<LedColor, { vf: number; hex: string; glowHex: str
   white: { vf: 3.2, hex: '#f8fafc', glowHex: '#e0f2fe', labelTh: 'ขาว (White • 3.2V)' },
 };
 
-const BAND_COLORS = [
-  '#111827', // 0 Black
-  '#7c2d12', // 1 Brown
-  '#dc2626', // 2 Red
-  '#f97316', // 3 Orange
-  '#eab308', // 4 Yellow
-  '#16a34a', // 5 Green
-  '#2563eb', // 6 Blue
-  '#9333ea', // 7 Violet
-  '#64748b', // 8 Grey
-  '#f8fafc', // 9 White
+export interface ResistorColorInfo {
+  digit: number;
+  hex: string;
+  nameTh: string;
+  nameEn: string;
+  multiplierLabel: string;
+  multiplierValue: number;
+}
+
+export const RESISTOR_COLOR_TABLE: ResistorColorInfo[] = [
+  { digit: 0, hex: '#111827', nameTh: 'ดำ', nameEn: 'Black', multiplierLabel: '×1', multiplierValue: 1 },
+  { digit: 1, hex: '#7c2d12', nameTh: 'น้ำตาล', nameEn: 'Brown', multiplierLabel: '×10', multiplierValue: 10 },
+  { digit: 2, hex: '#dc2626', nameTh: 'แดง', nameEn: 'Red', multiplierLabel: '×100', multiplierValue: 100 },
+  { digit: 3, hex: '#f97316', nameTh: 'ส้ม', nameEn: 'Orange', multiplierLabel: '×1k', multiplierValue: 1_000 },
+  { digit: 4, hex: '#eab308', nameTh: 'เหลือง', nameEn: 'Yellow', multiplierLabel: '×10k', multiplierValue: 10_000 },
+  { digit: 5, hex: '#16a34a', nameTh: 'เขียว', nameEn: 'Green', multiplierLabel: '×100k', multiplierValue: 100_000 },
+  { digit: 6, hex: '#2563eb', nameTh: 'น้ำเงิน', nameEn: 'Blue', multiplierLabel: '×1M', multiplierValue: 1_000_000 },
+  { digit: 7, hex: '#9333ea', nameTh: 'ม่วง', nameEn: 'Violet', multiplierLabel: '×10M', multiplierValue: 10_000_000 },
+  { digit: 8, hex: '#64748b', nameTh: 'เทา', nameEn: 'Grey', multiplierLabel: '×100M', multiplierValue: 100_000_000 },
+  { digit: 9, hex: '#f8fafc', nameTh: 'ขาว', nameEn: 'White', multiplierLabel: '×1G', multiplierValue: 1_000_000_000 },
 ];
+
+export interface ResistorBandDetail {
+  bandNumber: 1 | 2 | 3 | 4;
+  roleTh: string;
+  roleEn: string;
+  hex: string;
+  colorNameTh: string;
+  colorNameEn: string;
+  valueLabel: string;
+  digitIndex: number;
+}
+
+export function getResistorBandDetails(ohms: number): {
+  bands: [ResistorBandDetail, ResistorBandDetail, ResistorBandDetail, ResistorBandDetail];
+  formulaTh: string;
+  d1: number;
+  d2: number;
+  mult: number;
+} {
+  const safeOhms = Math.max(10, Math.min(9_900_000, Math.round(ohms)));
+  const str = String(safeOhms);
+  const d1 = Math.max(1, Math.min(9, Number(str[0] ?? 1)));
+  const d2 = Math.max(0, Math.min(9, Number(str[1] ?? 0)));
+  const mult = Math.max(0, Math.min(6, str.length - 2));
+
+  const c1 = RESISTOR_COLOR_TABLE[d1] ?? RESISTOR_COLOR_TABLE[1];
+  const c2 = RESISTOR_COLOR_TABLE[d2] ?? RESISTOR_COLOR_TABLE[0];
+  const c3 = RESISTOR_COLOR_TABLE[mult] ?? RESISTOR_COLOR_TABLE[0];
+
+  const computedOhms = (d1 * 10 + d2) * c3.multiplierValue;
+
+  return {
+    d1,
+    d2,
+    mult,
+    formulaTh: `${d1}${d2} ${c3.multiplierLabel} = ${formatResistance(computedOhms)} (±5%)`,
+    bands: [
+      {
+        bandNumber: 1,
+        roleTh: 'แถบ 1 • หลักที่ 1',
+        roleEn: 'Digit 1',
+        hex: c1.hex,
+        colorNameTh: c1.nameTh,
+        colorNameEn: c1.nameEn,
+        valueLabel: String(d1),
+        digitIndex: d1,
+      },
+      {
+        bandNumber: 2,
+        roleTh: 'แถบ 2 • หลักที่ 2',
+        roleEn: 'Digit 2',
+        hex: c2.hex,
+        colorNameTh: c2.nameTh,
+        colorNameEn: c2.nameEn,
+        valueLabel: String(d2),
+        digitIndex: d2,
+      },
+      {
+        bandNumber: 3,
+        roleTh: 'แถบ 3 • ตัวคูณ',
+        roleEn: 'Multiplier',
+        hex: c3.hex,
+        colorNameTh: c3.nameTh,
+        colorNameEn: c3.nameEn,
+        valueLabel: c3.multiplierLabel,
+        digitIndex: mult,
+      },
+      {
+        bandNumber: 4,
+        roleTh: 'แถบ 4 • ความคลาดเคลื่อน',
+        roleEn: 'Tolerance',
+        hex: '#d4af37',
+        colorNameTh: 'ทอง',
+        colorNameEn: 'Gold',
+        valueLabel: '±5%',
+        digitIndex: -1,
+      },
+    ],
+  };
+}
 
 /**
  * Computes standard 4-band resistor color hex values (digit1, digit2, multiplier, tolerance=gold).
  */
 export function getResistorColorBands(ohms: number): [string, string, string, string] {
-  const safeOhms = Math.max(10, Math.min(9_900_000, Math.round(ohms)));
-  const str = String(safeOhms);
-  const d1 = Number(str[0] ?? 1);
-  const d2 = Number(str[1] ?? 0);
-  const mult = Math.max(0, Math.min(9, str.length - 2));
-  return [
-    BAND_COLORS[d1] ?? BAND_COLORS[1],
-    BAND_COLORS[d2] ?? BAND_COLORS[0],
-    BAND_COLORS[mult] ?? BAND_COLORS[0],
-    '#d4af37', // 5% Gold tolerance
-  ];
+  const { bands } = getResistorBandDetails(ohms);
+  return [bands[0].hex, bands[1].hex, bands[2].hex, bands[3].hex];
 }
 
 export function formatResistance(ohms: number): string {

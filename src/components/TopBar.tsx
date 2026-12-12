@@ -2,6 +2,7 @@ import {
   Activity,
   BookOpen,
   Camera,
+  Clapperboard,
   Cloud,
   CloudOff,
   Cpu,
@@ -16,6 +17,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { useLabStore } from '../store/useLabStore';
+import { MascotVoltie } from './MascotVoltie';
 
 export function TopBar() {
   const mode = useLabStore((s) => s.mode);
@@ -36,14 +38,16 @@ export function TopBar() {
   const user = useLabStore((s) => s.user);
   const syncStatus = useLabStore((s) => s.syncStatus);
   const logout = useLabStore((s) => s.logout);
+  const isDemoActive = useLabStore((s) => s.isDemoActive);
+  const startLessonDemo = useLabStore((s) => s.startLessonDemo);
 
   return (
     <header className="h-14 px-2.5 sm:px-4 flex items-center justify-between gap-2 bg-[#0c1220]/95 border-b border-cyan-500/20 backdrop-blur-md z-30 shrink-0">
       {/* Left: Brand & Mode Switcher */}
       <div className="flex items-center gap-2 sm:gap-4 min-w-0">
         <div className="flex items-center gap-2 shrink-0">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/25">
-            <Cpu className="w-5 h-5 text-slate-950" />
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-100 to-amber-50 dark:from-slate-800 dark:to-slate-900 border border-cyan-500/30 flex items-center justify-center shadow-sm">
+            <MascotVoltie mood="happy" className="w-8 h-8" />
           </div>
           <div className="leading-tight hidden xs:block sm:block">
             <div className="font-bold text-sm tracking-wide text-slate-100 flex items-center gap-1.5">
@@ -87,6 +91,23 @@ export function TopBar() {
             <span className="sm:hidden">อิสระ</span>
           </button>
         </div>
+
+        <button
+          onClick={() => {
+            setMode('lesson');
+            startLessonDemo(true);
+          }}
+          className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold border transition shrink-0 ${
+            isDemoActive
+              ? 'bg-amber-500/25 border-amber-400 text-amber-300'
+              : 'bg-gradient-to-r from-cyan-500/20 to-indigo-500/20 hover:from-cyan-500/30 hover:to-indigo-500/30 border-cyan-400/50 text-cyan-200'
+          }`}
+          title="ดู Animation สาธิตการประกอบวงจรทีละชิ้น"
+        >
+          <Clapperboard className="w-3.5 h-3.5" />
+          <span className="hidden md:inline">ดู Animation ต่อวงจร</span>
+          <span className="md:hidden">Demo</span>
+        </button>
       </div>
 
       {/* Center: Camera & Current Flow Controls */}
