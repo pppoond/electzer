@@ -80,7 +80,7 @@ export function LessonPanel() {
             : lesson.summaryTh;
 
   return (
-    <div className="absolute bottom-20 lg:bottom-4 left-2 right-2 sm:right-auto sm:left-4 sm:w-[360px] lg:w-[380px] studio-panel rounded-2xl overflow-hidden z-20">
+    <div className="absolute bottom-[68px] lg:bottom-4 left-2 right-2 sm:right-auto sm:left-4 sm:w-[335px] xl:w-[360px] studio-panel rounded-2xl overflow-hidden z-20">
       {/* Header Bar */}
       <div className="px-4 py-2.5 bg-slate-900/90 border-b border-cyan-500/20 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
@@ -103,7 +103,7 @@ export function LessonPanel() {
       </div>
 
       {!collapsed && (
-        <div className="p-4 space-y-3 max-h-[52vh] overflow-y-auto">
+        <div className="p-3.5 space-y-2.5 max-h-[44vh] xl:max-h-[48vh] overflow-y-auto">
           {/* Lesson Selector (Radix UI Select) */}
           <div className="flex items-center gap-2">
             <div className="flex-1 min-w-0">

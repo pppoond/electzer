@@ -334,12 +334,12 @@ export function WorkbenchScene() {
         <SceneContents />
       </Canvas>
 
-      {/* Floating Free Camera Control Pad (Bottom-Right) */}
-      <div className="absolute bottom-20 lg:bottom-4 right-3 z-20 flex flex-col items-end gap-1.5">
-        <div className="studio-panel rounded-2xl p-1.5 flex items-center gap-1 shadow-lg">
+      {/* Floating Free Camera Control Pad (Bottom-Right on Desktop, Raised Right-Side Pill on Mobile) */}
+      <div className="absolute bottom-[120px] lg:bottom-4 right-2.5 lg:right-3 z-20 flex flex-col items-end gap-1.5">
+        <div className="studio-panel rounded-2xl p-1 lg:p-1.5 flex flex-col lg:flex-row items-center gap-1 shadow-lg">
           <button
             onClick={() => setCameraControlMode('orbit')}
-            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-medium transition ${
+            className={`flex items-center gap-1 px-2 lg:px-2.5 py-1.5 rounded-xl text-[11px] font-medium whitespace-nowrap transition ${
               cameraControlMode === 'orbit'
                 ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40'
                 : 'text-slate-400 hover:text-slate-200'
@@ -347,12 +347,12 @@ export function WorkbenchScene() {
             title="คลิกซ้ายเพื่อหมุนมุมมอง (คลิกขวาหรือ Space+ลาก เพื่อเลื่อนฉาก)"
           >
             <Orbit className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">หมุน</span>
+            <span className="hidden lg:inline">หมุน</span>
           </button>
 
           <button
             onClick={() => setCameraControlMode('pan')}
-            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-medium transition ${
+            className={`flex items-center gap-1 px-2 lg:px-2.5 py-1.5 rounded-xl text-[11px] font-medium whitespace-nowrap transition ${
               cameraControlMode === 'pan'
                 ? 'bg-amber-500/20 text-amber-300 border border-amber-400/40'
                 : 'text-slate-400 hover:text-slate-200'
@@ -360,21 +360,21 @@ export function WorkbenchScene() {
             title="คลิกซ้าย/นิ้วลากเพื่อเลื่อนฉากหลบ UI ได้อิสระ"
           >
             <Hand className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">เลื่อนฉาก</span>
+            <span className="hidden lg:inline">เลื่อนฉาก</span>
           </button>
 
-          <div className="w-px h-5 bg-slate-700/50 mx-0.5" />
+          <div className="hidden lg:block w-px h-5 bg-slate-700/50 mx-0.5" />
 
           <button
             onClick={() => zoomCamera(-2)}
-            className="p-1.5 rounded-lg text-slate-300 hover:bg-slate-800/70 hover:text-cyan-300 transition"
+            className="hidden sm:flex p-1.5 rounded-lg text-slate-300 hover:bg-slate-800/70 hover:text-cyan-300 transition"
             title="ซูมเข้า"
           >
             <Plus className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={() => zoomCamera(2)}
-            className="p-1.5 rounded-lg text-slate-300 hover:bg-slate-800/70 hover:text-cyan-300 transition"
+            className="hidden sm:flex p-1.5 rounded-lg text-slate-300 hover:bg-slate-800/70 hover:text-cyan-300 transition"
             title="ซูมออก"
           >
             <Minus className="w-3.5 h-3.5" />

@@ -1,0 +1,19 @@
+services:
+  electzer:
+    build:
+      context: .
+      dockerfile: Dockerfile.deploy
+    image: electzer:latest
+    container_name: electzer
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      PORT: 3001
+      TZ: Asia/Bangkok
+    networks:
+      - proxy-net
+
+networks:
+  proxy-net:
+    external: true

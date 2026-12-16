@@ -29,11 +29,11 @@ export function MobileQuickBar() {
   };
 
   return (
-    <div className="lg:hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-30 max-w-[calc(100vw-1rem)]">
-      <div className="studio-panel rounded-2xl px-2 py-1.5 flex items-center gap-1 shadow-xl">
+    <div className="lg:hidden fixed bottom-2.5 left-2 right-2 z-30 flex justify-center pointer-events-none">
+      <div className="pointer-events-auto studio-panel rounded-2xl px-1.5 py-1 flex items-center gap-0.5 shadow-xl overflow-x-auto max-w-full">
         <button
           onClick={() => setMobileDrawer(mobileDrawer === 'palette' ? 'none' : 'palette')}
-          className={`flex flex-col items-center justify-center px-2.5 py-1.5 rounded-xl text-[10px] font-medium transition ${
+          className={`flex flex-col items-center justify-center px-2 py-1 rounded-xl text-[10px] font-medium whitespace-nowrap shrink-0 transition ${
             mobileDrawer === 'palette'
               ? 'bg-cyan-500/20 text-cyan-300'
               : 'text-slate-300 hover:bg-slate-800/60'
@@ -43,11 +43,11 @@ export function MobileQuickBar() {
           อุปกรณ์
         </button>
 
-        <div className="w-px h-7 bg-slate-700/50" />
+        <div className="w-px h-6 bg-slate-700/40 shrink-0" />
 
         <button
           onClick={() => setToolMode('select')}
-          className={`flex flex-col items-center justify-center px-2.5 py-1.5 rounded-xl text-[10px] font-medium transition ${
+          className={`flex flex-col items-center justify-center px-2 py-1 rounded-xl text-[10px] font-medium whitespace-nowrap shrink-0 transition ${
             toolMode === 'select'
               ? 'bg-cyan-500/20 text-cyan-300'
               : 'text-slate-300 hover:bg-slate-800/60'
@@ -59,7 +59,7 @@ export function MobileQuickBar() {
 
         <button
           onClick={() => setToolMode('wire')}
-          className={`flex flex-col items-center justify-center px-2.5 py-1.5 rounded-xl text-[10px] font-medium transition ${
+          className={`flex flex-col items-center justify-center px-2 py-1 rounded-xl text-[10px] font-medium whitespace-nowrap shrink-0 transition ${
             toolMode === 'wire'
               ? 'bg-amber-500/20 text-amber-300'
               : 'text-slate-300 hover:bg-slate-800/60'
@@ -71,7 +71,7 @@ export function MobileQuickBar() {
 
         <button
           onClick={rotateSelectedComponent}
-          className="flex flex-col items-center justify-center px-2.5 py-1.5 rounded-xl text-[10px] font-medium text-slate-300 hover:bg-slate-800/60 transition"
+          className="flex flex-col items-center justify-center px-2 py-1 rounded-xl text-[10px] font-medium whitespace-nowrap shrink-0 text-slate-300 hover:bg-slate-800/60 transition"
         >
           <RotateCw className="w-4 h-4 mb-0.5" />
           หมุน
@@ -80,7 +80,7 @@ export function MobileQuickBar() {
         {selectedId && (
           <button
             onClick={deleteSelected}
-            className="flex flex-col items-center justify-center px-2.5 py-1.5 rounded-xl text-[10px] font-medium text-rose-300 hover:bg-rose-500/15 transition"
+            className="flex flex-col items-center justify-center px-2 py-1 rounded-xl text-[10px] font-medium whitespace-nowrap shrink-0 text-rose-300 hover:bg-rose-500/15 transition"
           >
             <Trash2 className="w-4 h-4 mb-0.5" />
             ลบ
@@ -89,17 +89,17 @@ export function MobileQuickBar() {
 
         <button
           onClick={cycleCamera}
-          className="flex flex-col items-center justify-center px-2.5 py-1.5 rounded-xl text-[10px] font-medium text-slate-300 hover:bg-slate-800/60 transition"
+          className="flex flex-col items-center justify-center px-2 py-1 rounded-xl text-[10px] font-medium whitespace-nowrap shrink-0 text-slate-300 hover:bg-slate-800/60 transition"
         >
           <Camera className="w-4 h-4 mb-0.5" />
-          มุมกล้อง
+          กล้อง
         </button>
 
-        <div className="w-px h-7 bg-slate-700/50" />
+        <div className="w-px h-6 bg-slate-700/40 shrink-0" />
 
         <button
           onClick={() => setMobileDrawer(mobileDrawer === 'inspector' ? 'none' : 'inspector')}
-          className={`relative flex flex-col items-center justify-center px-2.5 py-1.5 rounded-xl text-[10px] font-medium transition ${
+          className={`relative flex flex-col items-center justify-center px-2 py-1 rounded-xl text-[10px] font-medium whitespace-nowrap shrink-0 transition ${
             mobileDrawer === 'inspector'
               ? 'bg-cyan-500/20 text-cyan-300'
               : 'text-slate-300 hover:bg-slate-800/60'
@@ -108,7 +108,7 @@ export function MobileQuickBar() {
           <Gauge className="w-4 h-4 mb-0.5" />
           วัดไฟ
           {warningsCount > 0 && (
-            <span className="absolute top-1 right-1.5 w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
+            <span className="absolute top-0.5 right-1 w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
           )}
         </button>
       </div>

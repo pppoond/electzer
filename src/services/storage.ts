@@ -90,7 +90,11 @@ async function apiRequest<T>(url: string, options?: RequestInit): Promise<T> {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data.error || `HTTP ${res.status}`);
+    const errMsg =
+      typeof data.error === 'string'
+        ? data.error
+        : data.error?.message || `HTTP ${res.status}`;
+    throw new Error(errMsg);
   }
   return data as T;
 }

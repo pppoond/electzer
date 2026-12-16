@@ -1,0 +1,19 @@
+# Ultra-lightweight runtime (expects pre-built dist/ + cross-compiled Go binary from local machine)
+FROM alpine:3.21
+WORKDIR /app
+
+RUN apk add --no-cache ca-certificates tzdata
+
+ENV PORT=3001
+ENV TZ=Asia/Bangkok
+
+COPY dist-bin/electzer-server ./electzer-server
+COPY dist ./dist
+RUN chmod +x ./electzer-server
+
+EXPOSE 3001
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:3001/api/health || exit 1
+
+CMD ["./electzer-server"]

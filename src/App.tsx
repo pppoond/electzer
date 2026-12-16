@@ -6,6 +6,7 @@ import { InspectorPanel } from './components/InspectorPanel';
 import { LessonPanel } from './components/LessonPanel';
 import { MobileQuickBar } from './components/MobileQuickBar';
 import { ProjectsModal } from './components/ProjectsModal';
+import { PWAStatusBanner } from './components/PWAStatusBanner';
 import { SchematicNetlistModal } from './components/SchematicNetlistModal';
 import { TopBar } from './components/TopBar';
 import { COMPONENT_CATALOG } from './catalog/components';
@@ -14,6 +15,7 @@ import { useLabStore } from './store/useLabStore';
 
 export function App() {
   const initApp = useLabStore((s) => s.initApp);
+  const setMode = useLabStore((s) => s.setMode);
   const theme = useLabStore((s) => s.theme);
   const toolMode = useLabStore((s) => s.toolMode);
   const placingType = useLabStore((s) => s.placingType);
@@ -24,10 +26,20 @@ export function App() {
 
   useEffect(() => {
     initApp();
-  }, [initApp]);
+    const params = new URLSearchParams(window.location.search);
+    const requestedMode = params.get('mode');
+    if (requestedMode === 'sandbox' || requestedMode === 'lesson') {
+      setMode(requestedMode);
+    }
+  }, [initApp, setMode]);
 
   useEffect(() => {
     document.body.dataset.theme = theme;
+    const themeColor = theme === 'cute' ? '#f6f1ea' : '#090d16';
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute('content', themeColor);
+    }
   }, [theme]);
 
   // Global workbench keyboard shortcuts
@@ -56,7 +68,7 @@ export function App() {
   return (
     <div
       data-theme={theme}
-      className="cute-root h-screen w-screen flex flex-col bg-[#090d16] text-slate-100 overflow-hidden"
+      className="cute-root h-dvh w-screen flex flex-col bg-[#090d16] text-slate-100 overflow-hidden"
     >
       <TopBar />
 
@@ -113,6 +125,9 @@ export function App() {
       <SchematicNetlistModal />
       <AuthModal />
       <ProjectsModal />
+
+      {/* PWA Update / Offline / iOS Install Status */}
+      <PWAStatusBanner />
     </div>
   );
 }
