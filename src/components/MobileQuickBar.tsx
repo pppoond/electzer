@@ -29,7 +29,7 @@ export function MobileQuickBar() {
   };
 
   return (
-    <div className="lg:hidden fixed bottom-2.5 left-2 right-2 z-30 flex justify-center pointer-events-none">
+    <div className="lg:hidden absolute bottom-[calc(0.5rem+env(safe-area-inset-bottom))] left-2 right-2 z-30 flex justify-center pointer-events-none">
       <div className="pointer-events-auto studio-panel rounded-2xl px-1.5 py-1 flex items-center gap-0.5 shadow-xl overflow-x-auto max-w-full">
         <button
           onClick={() => setMobileDrawer(mobileDrawer === 'palette' ? 'none' : 'palette')}

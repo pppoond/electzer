@@ -335,7 +335,7 @@ export function WorkbenchScene() {
       </Canvas>
 
       {/* Floating Free Camera Control Pad (Bottom-Right on Desktop, Raised Right-Side Pill on Mobile) */}
-      <div className="absolute bottom-[120px] lg:bottom-4 right-2.5 lg:right-3 z-20 flex flex-col items-end gap-1.5">
+      <div className="absolute bottom-[calc(8.25rem+env(safe-area-inset-bottom))] lg:bottom-4 right-2.5 lg:right-3 z-20 flex flex-col items-end gap-1.5">
         <div className="studio-panel rounded-2xl p-1 lg:p-1.5 flex flex-col lg:flex-row items-center gap-1 shadow-lg">
           <button
             onClick={() => setCameraControlMode('orbit')}

@@ -68,7 +68,7 @@ export function App() {
   return (
     <div
       data-theme={theme}
-      className="cute-root h-dvh w-screen flex flex-col bg-[#090d16] text-slate-100 overflow-hidden"
+      className="cute-root h-dvh w-screen flex flex-col bg-[#090d16] text-slate-100 overflow-hidden pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]"
     >
       <TopBar />
 

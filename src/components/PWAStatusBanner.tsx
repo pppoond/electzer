@@ -16,7 +16,7 @@ export function PWAStatusBanner() {
   return (
     <>
       {/* Bottom-right floating PWA status toasts */}
-      <div className="fixed bottom-16 sm:bottom-4 right-3 sm:right-4 z-50 flex flex-col items-end gap-2 pointer-events-none max-w-[calc(100vw-1.5rem)]">
+      <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] sm:bottom-4 right-3 sm:right-4 z-50 flex flex-col items-end gap-2 pointer-events-none max-w-[calc(100vw-1.5rem)]">
         {!isOnline && (
           <div className="pointer-events-auto studio-panel px-3.5 py-2 rounded-xl border-amber-400/50 flex items-center gap-2 text-xs shadow-lg">
             <WifiOff className="w-4 h-4 text-amber-400 shrink-0" />

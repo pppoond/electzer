@@ -80,9 +80,20 @@ export function LessonPanel() {
             : lesson.summaryTh;
 
   return (
-    <div className="absolute bottom-[68px] lg:bottom-4 left-2 right-2 sm:right-auto sm:left-4 sm:w-[335px] xl:w-[360px] studio-panel rounded-2xl overflow-hidden z-20">
+    <div className="absolute bottom-[calc(4.5rem+env(safe-area-inset-bottom))] lg:bottom-4 left-2 right-2 sm:right-auto sm:left-4 sm:w-[335px] xl:w-[360px] studio-panel rounded-2xl overflow-hidden z-20">
       {/* Header Bar */}
-      <div className="px-4 py-2.5 bg-slate-900/90 border-b border-cyan-500/20 flex items-center justify-between gap-2">
+      <div
+        onClick={() => setCollapsed(!collapsed)}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setCollapsed(!collapsed);
+          }
+        }}
+        className="px-3.5 sm:px-4 py-2 sm:py-2.5 bg-slate-900/90 border-b border-cyan-500/20 flex items-center justify-between gap-2 cursor-pointer"
+      >
         <div className="flex items-center gap-2 min-w-0">
           <span className="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-cyan-500/20 text-cyan-300 shrink-0">
             บทที่ {lesson.number}/{LESSONS.length}
@@ -94,8 +105,13 @@ export function LessonPanel() {
             ผ่านแล้ว {completedLessonIds.length}/{LESSONS.length}
           </span>
           <button
-            onClick={() => setCollapsed(!collapsed)}
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setCollapsed(!collapsed);
+            }}
             className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-slate-200"
+            aria-label={collapsed ? 'ขยายแผงบทเรียน' : 'ย่อแผงบทเรียน'}
           >
             {collapsed ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </button>
